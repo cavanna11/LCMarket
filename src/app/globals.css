@@ -1,0 +1,245 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono);
+  --font-heading: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-coral: var(--coral);
+  --color-sand: var(--sand);
+  --color-foam: var(--foam);
+  --color-sun: var(--sun);
+  --color-sea: var(--sea);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* ──────────────────────────────────────────────────────────
+   PALETA MARKETPLACE — fondo blanco puro
+   Acentos: mar (azul claro / turquesa) y sol (amarillo cálido)
+   Inspiración: claridad de marketplaces (ML/Etsy) con calidez costera
+   ────────────────────────────────────────────────────────── */
+:root {
+  /* Base · blanco puro */
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.20 0.02 240);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.20 0.02 240);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.20 0.02 240);
+
+  /* Primario · azul mar (acción) */
+  --primary: oklch(0.58 0.14 230);
+  --primary-foreground: oklch(0.99 0 0);
+
+  /* Secundario · gris muy claro casi blanco */
+  --secondary: oklch(0.97 0.005 240);
+  --secondary-foreground: oklch(0.30 0.02 240);
+
+  /* Muted · gris claro neutro */
+  --muted: oklch(0.96 0.005 240);
+  --muted-foreground: oklch(0.50 0.01 240);
+
+  /* Accent · celeste muy claro */
+  --accent: oklch(0.96 0.025 220);
+  --accent-foreground: oklch(0.35 0.10 230);
+
+  /* Estados */
+  --destructive: oklch(0.58 0.22 25);
+  --success: oklch(0.55 0.16 155);
+  --success-foreground: oklch(0.99 0 0);
+  --warning: oklch(0.78 0.16 70);
+  --warning-foreground: oklch(0.25 0.04 70);
+
+  /* Bordes súper sutiles */
+  --border: oklch(0.93 0.005 240);
+  --input: oklch(0.94 0.005 240);
+  --ring: oklch(0.58 0.14 230);
+
+  /* Custom · mar, sol, coral, espuma */
+  --sea: oklch(0.72 0.10 220);          /* celeste turquesa */
+  --sun: oklch(0.85 0.16 85);           /* amarillo sol */
+  --coral: oklch(0.74 0.13 35);         /* coral cálido */
+  --sand: oklch(0.95 0.04 80);          /* arena dorada clara */
+  --foam: oklch(0.97 0.020 220);        /* espuma */
+
+  /* Charts */
+  --chart-1: oklch(0.58 0.14 230);
+  --chart-2: oklch(0.85 0.16 85);
+  --chart-3: oklch(0.74 0.13 35);
+  --chart-4: oklch(0.72 0.10 220);
+  --chart-5: oklch(0.55 0.16 155);
+
+  --radius: 0.5rem;
+
+  /* Sidebar — blanco con bordes sutiles */
+  --sidebar: oklch(0.99 0.003 240);
+  --sidebar-foreground: oklch(0.25 0.02 240);
+  --sidebar-primary: oklch(0.58 0.14 230);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.96 0.020 220);
+  --sidebar-accent-foreground: oklch(0.30 0.10 230);
+  --sidebar-border: oklch(0.93 0.005 240);
+  --sidebar-ring: oklch(0.58 0.14 230);
+}
+
+/* Sidebar especial superadmin (mantenido) */
+.theme-super {
+  --sidebar: oklch(0.21 0.045 240);
+  --sidebar-foreground: oklch(0.97 0.012 85);
+  --sidebar-primary: oklch(0.85 0.16 85);
+  --sidebar-primary-foreground: oklch(0.20 0.05 80);
+  --sidebar-accent: oklch(0.27 0.05 240);
+  --sidebar-accent-foreground: oklch(0.97 0.012 85);
+  --sidebar-border: oklch(0.30 0.05 240);
+  --sidebar-ring: oklch(0.85 0.16 85);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "ss01", "cv11";
+  }
+  html {
+    @apply font-sans scroll-smooth;
+  }
+  h1, h2, h3, h4, h5 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.015em;
+    font-weight: 600;
+  }
+}
+
+/* Scrollbar suave */
+@layer base {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: oklch(0.88 0.005 240);
+    border-radius: 8px;
+    border: 2px solid var(--background);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: oklch(0.78 0.01 240);
+  }
+}
+
+/* Header sólido blanco con borde inferior sutil */
+.glass {
+  background: var(--background);
+  border-bottom: 1px solid var(--border);
+}
+
+/* WhatsApp pulse — se conserva */
+@keyframes whatsapp-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 oklch(0.65 0.17 160 / 0.4); }
+  50% { box-shadow: 0 0 0 12px oklch(0.65 0.17 160 / 0); }
+}
+.whatsapp-pulse { animation: whatsapp-pulse 2s ease-in-out infinite; }
+
+/* Fade in */
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in-up { animation: fade-in-up 0.4s ease-out forwards; }
+
+/* Stagger */
+.stagger-children > * {
+  opacity: 0;
+  animation: fade-in-up 0.35s ease-out forwards;
+}
+.stagger-children > *:nth-child(1) { animation-delay: 0.04s; }
+.stagger-children > *:nth-child(2) { animation-delay: 0.08s; }
+.stagger-children > *:nth-child(3) { animation-delay: 0.12s; }
+.stagger-children > *:nth-child(4) { animation-delay: 0.16s; }
+.stagger-children > *:nth-child(5) { animation-delay: 0.20s; }
+.stagger-children > *:nth-child(6) { animation-delay: 0.24s; }
+.stagger-children > *:nth-child(7) { animation-delay: 0.28s; }
+.stagger-children > *:nth-child(8) { animation-delay: 0.32s; }
+
+/* Card simple de marketplace · borde finito + hover suave */
+.postcard {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 1.4);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+.postcard:hover {
+  border-color: oklch(0.85 0.02 220);
+  box-shadow: 0 6px 18px -8px oklch(0.20 0.04 240 / 0.10);
+}
+
+/* Sección suave (para alternar con el blanco) — usar muy esporádicamente */
+.section-soft {
+  background: oklch(0.985 0.005 240);
+}
+
+/* Marker emprendimiento pausado */
+.entrepreneur-paused {
+  position: relative;
+}
+.entrepreneur-paused::after {
+  content: "Pausado";
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: var(--warning);
+  color: var(--warning-foreground);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+}

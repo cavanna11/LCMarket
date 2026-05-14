@@ -1,0 +1,480 @@
+# PROMPT PARA DESARROLLO COMPLETO - PLATAFORMA DE CATÁLOGO LOCAL
+
+## CONTEXTO GENERAL
+
+Debes desarrollar una **plataforma web de catálogo digital local** para el Partido de la Costa, Argentina. Esta plataforma agrupa productos de múltiples emprendimientos locales, permitiendo a usuarios buscar y descubrir productos, y luego pedir directamente al vendedor mediante WhatsApp.
+
+**Modelo de negocio:**
+- Los emprendimientos cargan productos gratuitamente
+- Los usuarios buscan productos y piden por WhatsApp
+- Nosotros no manejamos pagos ni logística
+- Monetizamos con suscripciones a planes para emprendimientos (futuro)
+
+**Enfoque inicial:** Ropa y accesorios (primera categoría)
+
+---
+
+## ESPECIFICACIONES TÉCNICAS
+
+### Stack tecnológico (no cambiar)
+- **Frontend:** Next.js 14+ con App Router, React, TypeScript
+- **Estilos:** Tailwind CSS + shadcn/ui
+- **Base de datos:** Supabase (PostgreSQL)
+- **Backend:** Next.js API routes
+- **Hosting:** Vercel (frontend) + Supabase (BD)
+- **Integraciones:** WhatsApp Business API (para link dinámico)
+- **Autenticación:** Supabase Auth (email + password)
+- **SEO:** Next.js built-in + metadata dinámicos
+
+### Diseño visual
+- Estética moderna, limpia, minimalista (similar a Linear/Vercel)
+- Dark mode first
+- Tipografía: Inter o similar sans-serif
+- Paleta de colores: azul oscuro (#1F4788) como primario, grises suaves para secundarios
+- Componentes reutilizables con shadcn/ui
+- Responsive mobile-first
+
+---
+
+## ESTRUCTURA DE BASE DE DATOS
+
+### Tablas Supabase
+
+#### 1. `entrepreneurs` (emprendimientos)
+```sql
+CREATE TABLE entrepreneurs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name VARCHAR(255) NOT NULL,
+  slug VARCHAR(255) UNIQUE NOT NULL,
+  description TEXT,
+  profile_image_url VARCHAR(500),
+  instagram_url VARCHAR(500),
+  whatsapp_number VARCHAR(20) NOT NULL,
+  email VARCHAR(255),
+  categories TEXT[] NOT NULL, -- array de categorías que vende
+  city VARCHAR(100) DEFAULT 'Partido de la Costa',
+  is_active BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
+);
+```
+
+#### 2. `products` (productos)
+```sql
+CREATE TABLE products (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  entrepreneur_id UUID NOT NULL REFERENCES entrepreneurs(id) ON DELETE CASCADE,
+  name VARCHAR(255) NOT NULL,
+  slug VARCHAR(255) NOT NULL,
+  description TEXT,
+  price DECIMAL(10,2),
+  category VARCHAR(100) NOT NULL, -- "remeras", "mochilas", etc.
+  subcategory VARCHAR(100), -- opcional: "manga corta", "manga larga"
+  image_url VARCHAR(500),
+  image_urls JSONB, -- array de URLs para galería
+  is_active BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW(),
+  UNIQUE(entrepreneur_id, slug)
+);
+
+CREATE INDEX idx_products_category ON products(category);
+CREATE INDEX idx_products_entrepreneur ON products(entrepreneur_id);
+```
+
+#### 3. `product_variants` (variantes: talles, colores, etc.)
+```sql
+CREATE TABLE product_variants (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  size VARCHAR(50), -- "XS", "S", "M", "L", "XL" o "Único"
+  color VARCHAR(100), -- "Azul", "Rojo", etc.
+  stock_status VARCHAR(50) DEFAULT 'available', -- "available", "low", "out_of_stock"
+  created_at TIMESTAMP DEFAULT NOW(),
+  UNIQUE(product_id, size, color)
+);
+
+CREATE INDEX idx_variants_product ON product_variants(product_id);
+```
+
+#### 4. `categories` (Catálogos / Categorías)
+```sql
+CREATE TABLE categories (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name VARCHAR(100) NOT NULL UNIQUE,
+  slug VARCHAR(100) NOT NULL UNIQUE,
+  description VARCHAR(500),
+  icon_name VARCHAR(50), -- nombre del icon de lucide-react
+  order_priority INT DEFAULT 0,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+```
+
+#### 5. `page_analytics` (tracking opcional - futuro)
+```sql
+CREATE TABLE page_analytics (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  product_id UUID REFERENCES products(id),
+  entrepreneur_id UUID REFERENCES entrepreneurs(id),
+  event_type VARCHAR(50), -- "view", "whatsapp_click"
+  user_session_id VARCHAR(255),
+  created_at TIMESTAMP DEFAULT NOW()
+);
+```
+
+---
+
+## FUNCIONALIDADES CORE
+
+### 1. Para usuarios que compran
+
+#### Página de inicio (`/`)
+- Header con logo y buscador global
+- Grid de categorías principales (ropa, accesorios, etc.)
+- Call-to-action: "Busca lo que necesitas"
+- Últimos productos agregados
+- Footer con info de contacto
+
+#### Búsqueda y filtrado (`/search` y `/category/[slug]`)
+- Buscador por palabra clave
+- Filtros por categoría
+- Filtros por subcategoría (si aplica)
+- Ordenamiento: relevancia, precio ascendente/descendente
+- Paginación (12-20 productos por página)
+- Mostrar de qué emprendimiento es cada producto
+- Vista: grid/lista (toggle)
+
+#### Ficha de producto (`/product/[entrepreneurSlug]/[productSlug]`)
+Mostrar:
+- Galería de imágenes (principal + thumbnails)
+- Nombre del producto
+- Descripción
+- Precio referencial
+- Selector de talle/color (si existen variantes)
+- Estado de stock (disponible, bajo stock, sin stock)
+- Nombre del emprendimiento con link a su ficha
+- Instagram del emprendimiento (link)
+- **Botón "Pedir por WhatsApp"** → genera mensaje automático
+- Productos relacionados (del mismo emprendimiento o categoría)
+
+#### Mensaje WhatsApp automático
+Cuando hace clic en "Pedir por WhatsApp":
+```
+Hola! Vi tu producto en [Nombre plataforma] y me interesa:
+
+Producto: Remera rayada manga corta
+Talle: M
+Color: Azul
+
+¿Tenés disponibilidad? ¿Cómo coordino el pago y la entrega?
+```
+El link debe usar la API de WhatsApp: `https://wa.me/{numero}?text={mensajeEncode}`
+
+#### Ficha de emprendimiento (`/entrepreneur/[slug]`)
+- Nombre y foto de perfil
+- Descripción
+- Categorías que vende
+- Grid de todos sus productos
+- Link a Instagram
+- Botón de WhatsApp directo (contacto general)
+
+### 2. Para administrador / emprendedor
+
+#### Panel de administración (`/admin/dashboard`)
+Requiere login. Estructura:
+
+**Dashboard principal:**
+- Cards con métricas (productos, vistas, clics, visitas a ficha de contacto)
+- Gráfico de actividad (vistas por día - futuro)
+- Últimos productos agregados
+
+#### Gestión de emprendimiento (`/admin/entrepreneur`)
+- Editar nombre, descripción, foto de perfil
+- Editar Instagram
+- Editar WhatsApp
+- Editar email
+- Seleccionar categorías que vende
+- Cambiar estado (activo/inactivo)
+
+#### Gestión de productos (`/admin/products`)
+- **Crear producto:**
+  - Nombre
+  - Slug (auto-generado desde nombre)
+  - Descripción
+  - Precio
+  - Categoría (select dropdown)
+  - Subcategoría (opcional)
+  - Subir imagen (una principal)
+  - Subir galería (múltiples imágenes) - futuro
+  - Crear variantes inline (talles + colores)
+    - Para cada talle: seleccionar colores disponibles
+    - Estado de stock para cada combinación
+  - Guardar
+
+- **Editar producto:**
+  - Todos los campos editables
+  - Editar variantes
+  - Ver número de clics/vistas (si existe tracking)
+
+- **Listar productos:**
+  - Tabla con: nombre, categoría, precio, estado, acciones
+  - Botones: editar, previsualizar, desactivar, eliminar
+  - Filtros: estado, categoría
+  - Búsqueda por nombre
+
+#### Métrica de variantes
+Debe haber un formulario dinámico donde:
+- Agrega talle (XS, S, M, L, XL, Único, etc.)
+- Para cada talle, selecciona colores (checkbox)
+- Se visualiza una matriz: talles en filas, colores en columnas
+- Cada celda tiene un botón para marcar stock (available/low/out)
+
+#### Login de emprendedor (`/auth/login`)
+- Email y contraseña
+- Enlace "¿No tienes cuenta? Regístrate"
+- "Olvidé mi contraseña"
+
+#### Registro de emprendedor (`/auth/register`)
+- Email, contraseña, nombre del emprendimiento
+- Aceptar términos
+- Crear cuenta
+- Auto-login después de registrar
+- Redirect a `/admin/entrepreneur` para completar perfil
+
+---
+
+## FUNCIONALIDADES SECUNDARIAS
+
+### SEO local
+- Metadata dinámicos: title, description en cada página
+- Open Graph para compartir en redes
+- Estructura de URLs amigables (/category/ropa, /product/mi-emprendimiento/remera-azul)
+- Sitemap dinámico
+- Meta tags de esquema (LocalBusiness, Product, etc.)
+
+### Paginación y Performance
+- Lazy loading de imágenes
+- Pagination en listados (máximo 20 items por página)
+- ISR (Incremental Static Regeneration) para páginas de categoría
+
+### Búsqueda global
+- Full-text search en productos (nombre + descripción)
+- Autocomplete en el buscador (mostrar sugerencias mientras escribe)
+- Historial de búsquedas (localStorage o cookie)
+
+---
+
+## RUTAS Y ESTRUCTURA
+
+### Frontend routes
+```
+/ → Home (búsqueda, categorías)
+/category/[slug] → Listado de categoría
+/search → Búsqueda global
+/product/[entrepreneurSlug]/[productSlug] → Ficha de producto
+/entrepreneur/[slug] → Ficha de emprendimiento
+
+/auth/login → Login
+/auth/register → Registro
+/auth/forgot-password → Recuperar contraseña
+
+/admin/dashboard → Dashboard principal
+/admin/entrepreneur → Editar datos del emprendimiento
+/admin/products → Gestionar productos
+/admin/products/create → Crear producto
+/admin/products/[id]/edit → Editar producto
+```
+
+### API routes (backend)
+```
+POST /api/auth/register
+POST /api/auth/login
+POST /api/auth/logout
+
+GET /api/categories
+GET /api/products (con paginación, filtros, búsqueda)
+GET /api/products/[id]
+GET /api/entrepreneurs/[id]
+
+POST /api/entrepreneur/update (requiere auth)
+POST /api/products/create (requiere auth)
+PUT /api/products/[id] (requiere auth)
+DELETE /api/products/[id] (requiere auth)
+POST /api/products/[id]/variants (requiere auth)
+PUT /api/products/[id]/variants/[variantId] (requiere auth)
+```
+
+---
+
+## DATOS DE EJEMPLO
+
+### Emprendimiento ejemplo:
+```json
+{
+  "id": "uuid",
+  "name": "COASTAL VIBES",
+  "slug": "coastal-vibes",
+  "description": "Remeras, mochilas y accesorios para el verano",
+  "profile_image_url": "https://...",
+  "instagram_url": "https://instagram.com/coastalvibes",
+  "whatsapp_number": "+5491112345678",
+  "categories": ["ropa", "accesorios"]
+}
+```
+
+### Producto ejemplo:
+```json
+{
+  "id": "uuid",
+  "entrepreneur_id": "uuid",
+  "name": "Remera Rayada Manga Corta",
+  "slug": "remera-rayada-manga-corta",
+  "description": "Remera rayada en tonos azul y blanco. Algodón 100%. Cómoda para el verano.",
+  "price": 2500,
+  "category": "ropa",
+  "subcategory": "remeras",
+  "image_url": "https://...",
+  "image_urls": ["https://...", "https://..."],
+  "variants": [
+    { "size": "XS", "color": "Azul" },
+    { "size": "XS", "color": "Rojo" },
+    { "size": "S", "color": "Azul" },
+    { "size": "M", "color": "Azul" },
+    { "size": "L", "color": "Azul" },
+    { "size": "XL", "color": "Azul" }
+  ]
+}
+```
+
+---
+
+## CONSIDERACIONES DE DISEÑO
+
+### Colores
+- Primario: #1F4788 (azul oscuro)
+- Secundario: #2E5C8A (azul medio)
+- Fondo: #0F1419 (dark mode)
+- Texto: #F5F7FA (blanco suave)
+- Bordes: #2A3F5F (gris azulado)
+- Éxito: #10B981
+- Error: #EF4444
+
+### Typography
+- Headings: Inter Bold
+- Body: Inter Regular
+- Weights: 400 (regular), 500 (medium), 600 (semibold), 700 (bold)
+
+### Componentes reutilizables (shadcn/ui)
+- Button
+- Input
+- Card
+- Dialog/Modal
+- Dropdown Menu
+- Tabs
+- Badge
+- Select
+- Textarea
+- Image (optimizada)
+- Loading skeleton
+- Toast notifications
+
+### Responsividad
+- Mobile-first
+- Breakpoints: xs (0px), sm (640px), md (768px), lg (1024px), xl (1280px)
+- Menú mobile con hamburguesa
+- Grid flexible (1 col mobile, 2-4 cols desktop)
+
+---
+
+## RESTRICCIONES Y VALIDACIONES
+
+### Validaciones de input
+- Email: válido y único en registro
+- Contraseña: mínimo 8 caracteres
+- Nombre de producto: máximo 255 caracteres
+- Descripción: máximo 1000 caracteres
+- Números de teléfono: validar formato WhatsApp (+54...)
+- Precios: máximo 2 decimales, positivos
+
+### Seguridad
+- Rate limiting en endpoints de auth
+- CORS configurado para Vercel
+- Variables de entorno: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, etc.
+- Middleware de autenticación en rutas protegidas (/admin/*)
+- Validar permisos: emprendedor solo puede editar sus propios datos
+- Hash de contraseña con Supabase Auth
+
+### Performance
+- Imágenes optimizadas con Next.js Image
+- ISR en páginas de categoría (revalidate: 3600)
+- Caché de productos en cliente (SWR o React Query)
+- Lazy loading en galería de productos
+
+---
+
+## CONSIDERACIONES INICIALES DE CONTENIDO
+
+### Categorías iniciales
+1. Ropa
+   - Remeras
+   - Pantalones
+   - Camperas
+   - Vestidos
+   - Otra ropa
+2. Accesorios
+   - Mochilas
+   - Sombreros
+   - Accesorios playa
+3. Más (expandible)
+
+### Primer carga de datos
+- Crear manualmente ~40-60 emprendimientos de prueba
+- Crear ~300-400 productos de ejemplo para el lanzamiento
+- Esto debe ser SEED en la base de datos (script SQL reutilizable)
+
+---
+
+## PRÓXIMAS FASES (NO incluir en MVP)
+
+- Sistema de reviews/ratings
+- Dashboard de métricas avanzadas (heatmaps, eventos)
+- Historial de búsquedas del usuario
+- Wishlist / favoritos
+- App móvil nativa
+- Agregación de pagos (si es necesario en futuro)
+- Integración con Mercado Pago
+- Sistema de puntos/referidos
+
+---
+
+## CRITERIOS DE ACEPTACIÓN
+
+El proyecto está completo cuando:
+✓ Usuarios pueden buscar productos por categoría y palabra clave
+✓ Cada producto tiene una ficha con detalles e imagen
+✓ Botón "Pedir por WhatsApp" genera link con mensaje pre-armado
+✓ Emprendedores pueden registrarse y crear cuenta
+✓ Panel de administración permite crear/editar/eliminar productos
+✓ Sistema de variantes (talle + color) funciona correctamente
+✓ Ficha de emprendimiento muestra todos sus productos
+✓ SEO básico implementado (metadata, Open Graph, URLs amigables)
+✓ Diseño responsive y funciona en mobile
+✓ Base de datos poblada con datos de ejemplo
+✓ Deploy en Vercel (frontend) + Supabase (BD) funciona correctamente
+✓ Login/logout y autenticación funcionan correctamente
+✓ Todos los formularios tienen validaciones
+✓ Estilos Dark Mode aplicados
+✓ No hay bugs evidentes en funcionalidades core
+
+---
+
+## NOTAS FINALES
+
+- El foco es funcionalidad sólida, no perfección visual
+- Mejor minimalist + funcional que lindo pero buggy
+- Prioridad: búsqueda, ficha de producto, panel emprendedor, variantes
+- La intención del WhatsApp es lo más importante: si eso funciona bien, el producto funciona bien
+- El diseño puede refinarse en iteración 2
+- Incluir console.logs útiles para debugging, pero limpiar antes de deploy
+
+Cualquier duda sobre especificación, consulta antes de empezar.
